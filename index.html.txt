@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0b1f17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>德州语音助手 · 全称报牌联网版</title>
+<style>
+  :root {
+    --bg: #081510;
+    --felt: #0f2c20;
+    --felt-2: #153b2b;
+    --card-bg: #fcfbf7;
+    --ink: #ecf5f0;
+    --muted: #93b0a2;
+    --gold: #e6b84c;
+    --gold-dim: rgba(230, 184, 76, 0.16);
+    --red: #d9363e;
+    --black: #1c1f24;
+    --ok: #2ecc71;
+    --warn: #f39c12;
+    --danger: #e74c3c;
+    --line: rgba(255,255,255,0.1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0;
+    background: radial-gradient(circle at top, #143a2b 0%, var(--bg) 60%);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+    padding-bottom: 112px;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 14px 14px 20px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #f3cd6a, #b98723);
+    color: #161616; font-weight: 800; font-size: 18px;
+    display: grid; place-items: center;
+    box-shadow: 0 4px 14px rgba(230,184,76,0.28);
+  }
+  h1 { font-size: 17px; margin: 0; font-weight: 700; letter-spacing: 0.3px; }
+  .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .btn-icon {
+    border: 1px solid var(--line); background: rgba(255,255,255,0.06);
+    color: var(--ink); border-radius: 10px; padding: 7px 10px;
+    font-size: 12px; cursor: pointer;
+  }
+  .panel {
+    background: linear-gradient(180deg, rgba(21,59,43,0.92), rgba(12,35,25,0.94));
+    border: 1px solid var(--line);
+    border-radius: 16px; padding: 13px; margin-bottom: 11px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+  }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; font-size: 13px; color: var(--muted);
+  }
+  .panel-head strong { color: var(--ink); font-size: 14px; }
+  .target-pill {
+    font-size: 11px; padding: 3px 8px; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(255,255,255,0.05);
+    color: var(--muted); cursor: pointer;
+  }
+  .target-pill.active {
+    border-color: var(--gold); background: var(--gold-dim); color: var(--gold);
+    font-weight: 600;
+  }
+  .slots { display: flex; gap: 8px; flex-wrap: nowrap; }
+  .card-slot {
+    flex: 1; height: 86px; border-radius: 11px;
+    border: 1.5px dashed rgba(255,255,255,0.22);
+    background: rgba(0,0,0,0.18);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; position: relative; transition: transform .12s, border-color .15s;
+    user-select: none;
+  }
+  .card-slot.board-slot { height: 76px; }
+  .card-slot:active { transform: scale(0.96); }
+  .card-slot .ph { font-size: 11px; color: rgba(255,255,255,0.35); }
+  .card-slot.filled {
+    background: var(--card-bg);
+    border: 1.5px solid #e2dcc8;
+    box-shadow: 0 5px 12px rgba(0,0,0,0.32);
+  }
+  .card-rank { font-size: 23px; font-weight: 800; line-height: 1; }
+  .card-suit { font-size: 20px; line-height: 1.05; }
+  .card-cn { font-size: 10px; opacity: 0.72; margin-top: 2px; font-weight: 600; }
+  .is-red { color: var(--red); }
+  .is-black { color: var(--black); }
+  .slot-del {
+    position: absolute; top: 3px; right: 5px;
+    font-size: 11px; color: rgba(0,0,0,0.35); font-weight: 700;
+  }
+
+  .stats-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px;
+  }
+  .stat-box {
+    background: rgba(0,0,0,0.22); border: 1px solid var(--line);
+    border-radius: 12px; padding: 9px 8px; text-align: center;
+  }
+  .stat-val { font-size: 20px; font-weight: 800; color: var(--gold); }
+  .stat-val.win { color: var(--ok); }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .bar-bg {
+    height: 8px; border-radius: 999px; background: rgba(255,255,255,0.08);
+    overflow: hidden; margin: 6px 0 8px; display: flex;
+  }
+  .bar-win { background: var(--ok); height: 100%; transition: width .25s; }
+  .bar-tie { background: var(--gold); height: 100%; transition: width .25s; }
+  .hand-desc {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: var(--ink);
+  }
+  .opp-ctrl { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .opp-ctrl button {
+    width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--line);
+    background: rgba(255,255,255,0.08); color: var(--ink); font-weight: 700; cursor: pointer;
+  }
+
+  .log-box {
+    background: rgba(0,0,0,0.28); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px; font-size: 13px; line-height: 1.45;
+  }
+  .log-raw { color: #d8ebe1; margin-bottom: 5px; word-break: break-all; }
+  .log-parsed { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; min-height: 22px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: #fcfbf7; color: #1c1f24; border-radius: 6px;
+    padding: 2px 7px; font-size: 12px; font-weight: 700;
+  }
+  .chip.red { color: var(--red); }
+  .chip-msg { font-size: 12px; color: var(--muted); }
+  .chip-warn { font-size: 12px; color: var(--warn); }
+
+  .input-row { display: flex; gap: 7px; margin-top: 8px; }
+  .input-row input {
+    flex: 1; background: rgba(0,0,0,0.3); border: 1px solid var(--line);
+    border-radius: 10px; color: var(--ink); padding: 9px 11px; font-size: 13px; outline: none;
+  }
+  .input-row button {
+    background: var(--gold); color: #161616; border: none; border-radius: 10px;
+    padding: 0 14px; font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+  .quick-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .quick-btn {
+    border: 1px solid var(--line); background: rgba(255,255,255,0.06);
+    color: var(--muted); border-radius: 8px; padding: 5px 8px; font-size: 11px; cursor: pointer;
+  }
+
+  .action-bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(180deg, rgba(8,21,16,0.2), rgba(8,21,16,0.96) 28%);
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+    backdrop-filter: blur(8px);
+  }
+  .action-inner {
+    max-width: 520px; margin: 0 auto;
+    display: grid; grid-template-columns: 76px 1fr 76px; gap: 10px; align-items: center;
+  }
+  .side-btn {
+    height: 50px; border-radius: 14px; border: 1px solid var(--line);
+    background: rgba(255,255,255,0.07); color: var(--ink);
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .mic-btn {
+    height: 58px; border-radius: 999px; border: none;
+    background: linear-gradient(135deg, #f0c95e, #c98f22);
+    color: #161616; font-size: 15px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer; box-shadow: 0 6px 20px rgba(230,184,76,0.35);
+    transition: transform .1s;
+  }
+  .mic-btn:active { transform: scale(0.97); }
+  .mic-btn.listening {
+    background: linear-gradient(135deg, #ff5f57, #c0392b);
+    color: #fff;
+    box-shadow: 0 0 0 8px rgba(231,76,60,0.22);
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(231,76,60,0.35); }
+    50% { box-shadow: 0 0 0 12px rgba(231,76,60,0.08); }
+  }
+
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.68);
+    display: none; align-items: flex-end; justify-content: center; z-index: 50;
+  }
+  .modal-mask.show { display: flex; }
+  .modal {
+    width: 100%; max-width: 520px; background: #10251c;
+    border-top: 1px solid var(--line); border-radius: 20px 20px 0 0;
+    padding: 16px 16px 24px; max-height: 85vh; overflow-y: auto;
+  }
+  .modal h2 { margin: 0 0 10px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select {
+    width: 100%; padding: 9px 10px; border-radius: 10px;
+    border: 1px solid var(--line); background: rgba(0,0,0,0.3); color: var(--ink); font-size: 13px;
+  }
+  .tip { font-size: 11px; color: var(--muted); line-height: 1.45; margin-top: 4px; }
+  .save-btn {
+    width: 100%; height: 44px; border-radius: 12px; border: none;
+    background: var(--gold); color: #161616; font-weight: 800; font-size: 14px; cursor: pointer;
+    margin-top: 6px;
+  }
+  .picker-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px;
+  }
+  .suit-btn {
+    padding: 8px 0; border-radius: 10px; border: 1px solid var(--line);
+    background: rgba(255,255,255,0.06); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .suit-btn.active { border-color: var(--gold); background: var(--gold-dim); }
+  .rank-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+  }
+  .rank-btn {
+    padding: 10px 0; border-radius: 10px; border: 1px solid var(--line);
+    background: #fcfbf7; color: #1c1f24; font-size: 15px; font-weight: 800; cursor: pointer;
+  }
+  .rank-btn.red { color: var(--red); }
+  .rank-btn:disabled { opacity: 0.3; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">♠</div>
+      <div>
+        <h1>德州语音助手</h1>
+        <div class="sub" id="modeSubtitle">全称报牌解析：红桃A / 方片3 · 联网语义版</div>
+      </div>
+    </div>
+    <button class="btn-icon" onclick="openSettings()">⚙ 联网设置</button>
+  </header>
+
+  <section class="panel">
+    <div class="panel-head">
+      <strong>我的手牌 (2张)</strong>
+      <div style="display:flex;gap:6px;">
+        <span class="target-pill active" id="pillAuto" onclick="setTargetMode('auto')">自动分配</span>
+        <span class="target-pill" id="pillHero" onclick="setTargetMode('hero')">仅手牌</span>
+        <span class="target-pill" id="pillBoard" onclick="setTargetMode('board')">仅公共牌</span>
+      </div>
+    </div>
+    <div class="slots" id="heroSlots"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <strong>公共牌 (翻牌 / 转牌 / 河牌)</strong>
+      <span id="streetLabel">翻牌前</span>
+    </div>
+    <div class="slots" id="boardSlots"></div>
+  </section>
+
+  <section class="panel">
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-val win" id="winPct">--</div>
+        <div class="stat-lbl">胜率</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="tiePct">--</div>
+        <div class="stat-lbl">平局</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" style="font-size:15px;padding-top:4px;" id="handRankText">待报牌</div>
+        <div class="stat-lbl">当前牌力</div>
+      </div>
+    </div>
+    <div class="bar-bg">
+      <div class="bar-win" id="barWin" style="width:0%"></div>
+      <div class="bar-tie" id="barTie" style="width:0%"></div>
+    </div>
+    <div class="hand-desc">
+      <span id="drawHint">请说出“红桃A、方片3”开始</span>
+      <div class="opp-ctrl">
+        <span>对手</span>
+        <button onclick="changeOpp(-1)">−</button>
+        <strong id="oppCount" style="color:var(--ink);min-width:14px;text-align:center;">1</strong>
+        <button onclick="changeOpp(1)">+</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <strong>语音识别与解析日志</strong>
+      <span id="engineBadge" style="font-size:11px;color:var(--gold);">本地全称容错引擎</span>
+    </div>
+    <div class="log-box">
+      <div class="log-raw" id="logRaw">等待输入… 支持说：红桃A、方片3、黑桃老K、梅花十、翻牌红心Q……</div>
+      <div class="log-parsed" id="logParsed">
+        <span class="chip-msg">同音词自动纠偏已开启（红桃/红心、方片/方块、梅花/草花、A/尖/诶、J/勾、Q/圈、K/老K）</span>
+      </div>
+    </div>
+    <div class="input-row">
+      <input type="text" id="textInput" placeholder="也可以直接输入测试：手牌红桃A方片3，翻牌黑桃10梅花J红桃Q" onkeydown="if(event.key==='Enter')handleTextSubmit()">
+      <button onclick="handleTextSubmit()">解析</button>
+    </div>
+    <div class="quick-row">
+      <button class="quick-btn" onclick="quickTest('我手牌红桃A，方片3')">示例1：红桃A 方片3</button>
+      <button class="quick-btn" onclick="quickTest('翻牌黑桃老K、梅花勾、红心十')">示例2：翻牌K J 10</button>
+      <button class="quick-btn" onclick="quickTest('转牌方片2')">示例3：转牌方片2</button>
+      <button class="quick-btn" onclick="quickTest('下一把')">指令：下一把</button>
+    </div>
+  </section>
+</div>
+
+<div class="action-bar">
+  <div class="action-inner">
+    <button class="side-btn" onclick="undoLast()">↩ 撤销</button>
+    <button class="mic-btn" id="micBtn" onclick="toggleMic()">
+      <span id="micIcon">🎤</span>
+      <span id="micLabel">按住/点击报牌</span>
+    </button>
+    <button class="side-btn" onclick="clearAll()">🗑 清空</button>
+  </div>
+</div>
+
+<!-- 联网设置弹窗 -->
+<div class="modal-mask" id="settingsModal" onclick="if(event.target===this)closeSettings()">
+  <div class="modal">
+    <h2>
+      <span>联网语音 & 大模型纠偏设置</span>
+      <button class="btn-icon" onclick="closeSettings()">关闭</button>
+    </h2>
+    <div class="field">
+      <label>识别模式</label>
+      <select id="cfgVoiceMode">
+        <option value="browser">实时联网语音（浏览器 / 安卓 WebView）+ 本地全称容错</option>
+        <option value="cloud_asr">录音上传云端 ASR（Whisper / 硅基流动 / 阿里云兼容）</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>云端 API Base URL（OpenAI 兼容接口）</label>
+      <input id="cfgBaseUrl" placeholder="例如：https://api.siliconflow.cn/v1">
+    </div>
+    <div class="field">
+      <label>API Key（仅保存在本机浏览器）</label>
+      <input id="cfgApiKey" type="password" placeholder="sk-...">
+    </div>
+    <div class="field">
+      <label>ASR 语音模型名（录音上传模式用）</label>
+      <input id="cfgAsrModel" placeholder="例如：FunAudioLLM/SenseVoiceSmall 或 whisper-1">
+    </div>
+    <div class="field">
+      <label>LLM 语义纠偏模型名（可选，口音重/口语乱时自动纠偏）</label>
+      <input id="cfgLlmModel" placeholder="例如：Qwen/Qwen2.5-7B-Instruct（留空则仅用本地高精度词典）">
+      <div class="tip">填了 LLM 模型后，每次说完话会把原句发给大模型，专门按“红桃A、方片3”这类全称报牌语义纠偏，并区分手牌/翻牌/转牌/河牌/清空指令。</div>
+    </div>
+    <button class="save-btn" onclick="saveSettings()">保存设置</button>
+  </div>
+</div>
+
+<!-- 手动点选牌弹窗 -->
+<div class="modal-mask" id="pickerModal" onclick="if(event.target===this)closePicker()">
+  <div class="modal">
+    <h2>
+      <span id="pickerTitle">选择扑克牌</span>
+      <button class="btn-icon" onclick="closePicker()">取消</button>
+    </h2>
+    <div class="picker-grid" id="suitGrid"></div>
+    <div class="rank-grid" id="rankGrid"></div>
+  </div>
+</div>
+
+<script>
+const SUITS = [
+  { code: 's', name: '黑桃', sym: '♠', red: false },
+  { code: 'h', name: '红桃', sym: '♥', red: true },
+  { code: 'c', name: '梅花', sym: '♣', red: false },
+  { code: 'd', name: '方片', sym: '♦', red: true }
+];
+const SUIT_MAP = Object.fromEntries(SUITS.map(s => [s.code, s]));
+const RANKS = ['A','K','Q','J','10','9','8','7','6','5','4','3','2'];
+const RANK_VAL = { '2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'T':10,'J':11,'Q':12,'K':13,'A':14 };
+
+let hero = [null, null];
+let board = [null, null, null, null, null];
+let historyStack = [];
+let targetMode = 'auto';
+let opponents = 1;
+
+let pickerTarget = null;
+let pickerSuit = 'h';
+
+let cfg = {
+  voiceMode: 'browser',
+  baseUrl: 'https://api.siliconflow.cn/v1',
+  apiKey: '',
+  asrModel: 'FunAudioLLM/SenseVoiceSmall',
+  llmModel: ''
+};
+
+try {
+  const saved = JSON.parse(localStorage.getItem('tx_voice_cfg') || 'null');
+  if (saved) cfg = { ...cfg, ...saved };
+} catch {}
+
+function cardKey(c) { return c ? c.r + c.s : ''; }
+function cardLabel(c) { return c ? SUIT_MAP[c.s].name + (c.r === 'T' ? '10' : c.r) : ''; }
+function allUsedKeys(excludeSlot) {
+  const set = new Set();
+  hero.forEach((c, i) => {
+    if (c && !(excludeSlot && excludeSlot.group === 'hero' && excludeSlot.idx === i)) set.add(cardKey(c));
+  });
+  board.forEach((c, i) => {
+    if (c && !(excludeSlot && excludeSlot.group === 'board' && excludeSlot.idx === i)) set.add(cardKey(c));
+  });
+  return set;
+}
+
+function updateEngineBadge() {
+  const badge = document.getElementById('engineBadge');
+  const sub = document.getElementById('modeSubtitle');
+  if (cfg.voiceMode === 'cloud_asr' && cfg.apiKey) {
+    badge.textContent = cfg.llmModel ? '云端 ASR + LLM 语义纠偏' : '云端 ASR 识别';
+    sub.textContent = '全称报牌解析：红桃A / 方片3 · 云端高精度模式';
+  } else if (cfg.llmModel && cfg.apiKey) {
+    badge.textContent = '实时语音 + LLM 语义纠偏';
+    sub.textContent = '全称报牌解析：红桃A / 方片3 · 联网语义版';
+  } else {
+    badge.textContent = '实时语音 + 全称容错词典';
+    sub.textContent = '全称报牌解析：红桃A / 方片3 · 实时联网语音';
+  }
+}
+
+function renderSlots() {
+  const heroEl = document.getElementById('heroSlots');
+  heroEl.innerHTML = hero.map((c, i) => slotHtml(c, 'hero', i, `手牌 ${i+1}`, false)).join('');
+  const boardEl = document.getElementById('boardSlots');
+  const names = ['翻牌1', '翻牌2', '翻牌3', '转牌', '河牌'];
+  boardEl.innerHTML = board.map((c, i) => slotHtml(c, 'board', i, names[i], true)).join('');
+
+  const bc = board.filter(Boolean).length;
+  const st = bc === 0 ? '翻牌前' : bc <= 3 ? `翻牌 (${bc}/3)` : bc === 4 ? '转牌' : '河牌';
+  document.getElementById('streetLabel').textContent = st;
+  recalcEquity();
+}
+
+function slotHtml(c, group, idx, ph, isBoard) {
+  const cls = `card-slot${isBoard ? ' board-slot' : ''}${c ? ' filled' : ''}`;
+  if (!c) {
+    return `<div class="${cls}" onclick="openPicker('${group}',${idx})"><span class="ph">${ph}</span></div>`;
+  }
+  const s = SUIT_MAP[c.s];
+  const cc = s.red ? 'is-red' : 'is-black';
+  const rText = c.r === 'T' ? '10' : c.r;
+  return `<div class="${cls}" onclick="onSlotTap('${group}',${idx})">
+    <span class="slot-del">×</span>
+    <span class="card-rank ${cc}">${rText}</span>
+    <span class="card-suit ${cc}">${s.sym}</span>
+    <span class="card-cn ${cc}">${s.name}${rText}</span>
+  </div>`;
+}
+
+function onSlotTap(group, idx) {
+  const arr = group === 'hero' ? hero : board;
+  const prev = arr[idx];
+  if (prev) {
+    historyStack.push({ type: 'set', group, idx, prev });
+    arr[idx] = null;
+    renderSlots();
+  } else {
+    openPicker(group, idx);
+  }
+}
+
+function setTargetMode(m) {
+  targetMode = m;
+  ['auto','hero','board'].forEach(k => {
+    document.getElementById('pill' + k[0].toUpperCase() + k.slice(1)).classList.toggle('active', k === m);
+  });
+}
+
+function changeOpp(delta) {
+  opponents = Math.max(1, Math.min(8, opponents + delta));
+  document.getElementById('oppCount').textContent = opponents;
+  recalcEquity();
+}
+
+function undoLast() {
+  const last = historyStack.pop();
+  if (!last) return;
+  if (last.type === 'set') {
+    (last.group === 'hero' ? hero : board)[last.idx] = last.prev;
+  } else if (last.type === 'batch') {
+    hero = last.hero; board = last.board;
+  }
+  renderSlots();
+}
+
+function clearAll(silent) {
+  if (!silent && (hero.some(Boolean) || board.some(Boolean))) {
+    historyStack.push({ type: 'batch', hero: [...hero], board: [...board] });
+  }
+  hero = [null, null];
+  board = [null, null, null, null, null];
+  renderSlots();
+  if (!silent) {
+    setLog('指令：清空牌面', [], '已清空手牌和公共牌，准备下一把');
+  }
+}
+
+/* ====== 全称中文报牌解析核心（专门针对“红桃A、方片3”这类全称报牌 + 同音词容错） ====== */
+function normalizeText(raw) {
+  return raw
+    .replace(/\s+/g, '')
+    .replace(/[，。、；：！？,.!?;:·\-—_]/g, ' ')
+    .replace(/红心|红逃|红涛|红套|红条|红头|红题|红桃儿|红掏|鸿桃|洪桃/g, '红桃')
+    .replace(/方块儿|方块|方偏|方骗|方篇|方砖|方钱|房片|仿片|方片儿|荒片|黄片|风片/g, '方片')
+    .replace(/黑逃|黑涛|黑套|黑头|黑条|黑掏|嘿桃|黑桃儿/g, '黑桃')
+    .replace(/草花|操花|超花|没花|媒花|每花|眉花|美花|梅华|梅花儿/g, '梅花')
+    .replace(/老K|老k|老开|老凯/g, 'K')
+    .replace(/皮蛋|黑Q|红Q/g, m => m === '皮蛋' ? 'Q' : m)
+    .replace(/杰克|勾儿|钩儿|勾|钩|狗|杰/g, 'J')
+    .replace(/尖儿|尖|诶|哎|唉|爱|幺/g, 'A')
+    .replace(/圈儿|圈|丘|秋|球/g, 'Q')
+    .replace(/凯|开|刻/g, 'K')
+    .replace(/十一/g, 'J')
+    .replace(/十二/g, 'Q')
+    .replace(/十三/g, 'K')
+    .replace(/十|时|石|实|食|拾/g, '10')
+    .replace(/九|久|酒|纠/g, '9')
+    .replace(/八|吧|巴/g, '8')
+    .replace(/七|妻|漆|齐/g, '7')
+    .replace(/六|溜|流|留/g, '6')
+    .replace(/五|午|舞|武/g, '5')
+    .replace(/四|似|寺|死/g, '4')
+    .replace(/三|山|散|参/g, '3')
+    .replace(/二|两|耳|尔/g, '2')
+    .replace(/一(?![0-9])/g, 'A');
+}
+
+function parseFullCardsFromText(raw) {
+  const rawCompact = (raw || '').replace(/\s+/g, '');
+  // 控制指令检测（先于同音词替换，避免“下一把”被改成“下A把”）
+  if (/清空|清屏|重来|重新开始|下一把|新的一把|洗牌/.test(rawCompact)) {
+    return { action: 'clear', cards: [], norm: rawCompact };
+  }
+  if (/撤销|撤回|删掉最后|取消上一张|退回/.test(rawCompact)) {
+    return { action: 'undo', cards: [], norm: rawCompact };
+  }
+  const norm = normalizeText(raw);
+
+  // 按语义分段：识别“手牌”“翻牌/公牌/公共牌”“转牌”“河牌”
+  const tokenRegex = /(我的手牌|我手牌|手牌|底牌|私牌|翻牌|公牌|公共牌|桌面|转牌|河牌)|(红桃|方片|黑桃|梅花)\s*(10|A|K|Q|J|[2-9]|1)|([红黑梅方])\s*(10|A|K|Q|J|[2-9])/gi;
+  let currentGroup = null; // null | 'hero' | 'board'
+  const results = [];
+  let m;
+  while ((m = tokenRegex.exec(norm)) !== null) {
+    if (m[1]) {
+      if (/手牌|底牌|私牌/.test(m[1])) currentGroup = 'hero';
+      else currentGroup = 'board';
+      continue;
+    }
+    const rawSuit = m[2] || m[4];
+    let rawRank = (m[3] || m[5] || '').toUpperCase();
+    if (rawRank === '1') rawRank = 'A';
+    const suitCode =
+      rawSuit.startsWith('红') ? 'h' :
+      rawSuit.startsWith('方') ? 'd' :
+      rawSuit.startsWith('黑') ? 's' :
+      rawSuit.startsWith('梅') ? 'c' : null;
+    if (!suitCode || !RANK_VAL[rawRank]) continue;
+    results.push({ s: suitCode, r: rawRank, group: currentGroup });
+  }
+  return { action: 'cards', cards: results, norm };
+}
+
+async function llmSemanticParse(raw) {
+  if (!cfg.apiKey || !cfg.llmModel || !cfg.baseUrl) return null;
+  const endpoint = cfg.baseUrl.replace(/\/+$/, '') + '/chat/completions';
+  const sys = `你是德州扑克中文全称报牌解析器。用户的报牌方式是全称，例如“红桃A、方片3、黑桃10、梅花K”，可能带普通话/方言同音识别错误（如红心=红桃、方块=方片、草花=梅花、诶/尖=A、勾/狗=J、圈=Q、老开=K、散=3）。
+请严格输出合法JSON，不要输出任何多余文字：
+{"action":"cards|clear|undo","cards":[{"s":"h|d|s|c","r":"A|K|Q|J|10|9|8|7|6|5|4|3|2","group":"hero|board|auto"}]}
+规则：手牌/底牌用hero，翻牌/公牌/转牌/河牌用board，没说明用auto；如果说清空/下一把/重来则action为clear；说撤销/撤回则action为undo。`;
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${cfg.apiKey}` },
+      body: JSON.stringify({
+        model: cfg.llmModel,
+        temperature: 0,
+        messages: [
+          { role: 'system', content: sys },
+          { role: 'user', content: raw }
+        ]
+      })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const text = (data.choices?.[0]?.message?.content || '').trim();
+    const jsonStr = text.match(/\{[\s\S]*\}/)?.[0];
+    if (!jsonStr) return null;
+    const obj = JSON.parse(jsonStr);
+    if (!obj || typeof obj !== 'object') return null;
+    const valid = (obj.cards || []).filter(c =>
+      ['h','d','s','c'].includes(c.s) && RANK_VAL[String(c.r).toUpperCase()]
+    ).map(c => ({
+      s: c.s,
+      r: String(c.r).toUpperCase() === 'T' ? '10' : String(c.r).toUpperCase(),
+      group: c.group === 'hero' || c.group === 'board' ? c.group : null
+    }));
+    return { action: obj.action || 'cards', cards: valid };
+  } catch (e) {
+    console.warn('LLM parse fallback:', e);
+    return null;
+  }
+}
+
+async function processSpokenText(raw) {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return;
+  let parsed = parseFullCardsFromText(trimmed);
+
+  // 如果启用了 LLM 语义纠偏且有 Key，优先用大模型理解（或本地没解析出牌时兜底）
+  let usedLlm = false;
+  if (cfg.apiKey && cfg.llmModel) {
+    setLog(trimmed, [], '联网语义理解中…');
+    const llmRes = await llmSemanticParse(trimmed);
+    if (llmRes && (llmRes.action !== 'cards' || llmRes.cards.length > 0)) {
+      parsed = llmRes;
+      usedLlm = true;
+    }
+  }
+
+  if (parsed.action === 'clear') {
+    clearAll(false);
+    setLog(trimmed, [], usedLlm ? '已通过大模型理解：清空牌面' : '已识别指令：清空牌面');
+    return;
+  }
+  if (parsed.action === 'undo') {
+    undoLast();
+    setLog(trimmed, [], '已撤销上一步');
+    return;
+  }
+  if (!parsed.cards.length) {
+    setLog(trimmed, [], '没听出有效牌面，请报全称如“红桃A、方片3”', true);
+    return;
+  }
+
+  historyStack.push({ type: 'batch', hero: [...hero], board: [...board] });
+  const used = allUsedKeys();
+  const added = [];
+  const warns = [];
+
+  for (const c of parsed.cards) {
+    const k = cardKey(c);
+    if (used.has(k)) {
+      warns.push(`重复牌：${cardLabel(c)}`);
+      continue;
+    }
+    let grp = targetMode !== 'auto' ? targetMode : c.group;
+    if (grp === 'hero') {
+      const idx = hero.findIndex(x => x === null);
+      if (idx !== -1) { hero[idx] = { s: c.s, r: c.r }; used.add(k); added.push(c); }
+      else warns.push(`手牌已满：${cardLabel(c)}`);
+    } else if (grp === 'board') {
+      const idx = board.findIndex(x => x === null);
+      if (idx !== -1) { board[idx] = { s: c.s, r: c.r }; used.add(k); added.push(c); }
+      else warns.push(`公共牌已满：${cardLabel(c)}`);
+    } else {
+      // auto: 先填手牌，手牌满填公共牌
+      const hIdx = hero.findIndex(x => x === null);
+      if (hIdx !== -1) { hero[hIdx] = { s: c.s, r: c.r }; used.add(k); added.push(c); }
+      else {
+        const bIdx = board.findIndex(x => x === null);
+        if (bIdx !== -1) { board[bIdx] = { s: c.s, r: c.r }; used.add(k); added.push(c); }
+        else warns.push(`牌面已满：${cardLabel(c)}`);
+      }
+    }
+  }
+
+  renderSlots();
+  const tail = [usedLlm ? 'LLM已纠偏' : '', ...warns].filter(Boolean).join(' · ');
+  setLog(trimmed, added, tail, warns.length > 0 && added.length === 0);
+}
+
+function setLog(raw, cards, note, isWarn) {
+  document.getElementById('logRaw').textContent = `听到：${raw}`;
+  const box = document.getElementById('logParsed');
+  let html = cards.map(c => {
+    const s = SUIT_MAP[c.s];
+    return `<span class="chip${s.red ? ' red' : ''}">${s.name}${c.r === 'T' ? '10' : c.r} ${s.sym}</span>`;
+  }).join('');
+  if (note) html += `<span class="${isWarn ? 'chip-warn' : 'chip-msg'}">${note}</span>`;
+  if (!html) html = `<span class="chip-msg">未新增牌面</span>`;
+  box.innerHTML = html;
+}
+
+function handleTextSubmit() {
+  const inp = document.getElementById('textInput');
+  const v = inp.value.trim();
+  if (!v) return;
+  inp.value = '';
+  processSpokenText(v);
+}
+
+function quickTest(s) {
+  processSpokenText(s);
+}
+
+/* ====== 语音采集（实时联网 SpeechRecognition / 云端录音上传 ASR） ====== */
+let recognition = null;
+let isListening = false;
+let mediaRecorder = null;
+let audioChunks = [];
+
+function toggleMic() {
+  if (cfg.voiceMode === 'cloud_asr' && cfg.apiKey) {
+    toggleCloudRecorder();
+  } else {
+    toggleBrowserSpeech();
+  }
+}
+
+function setMicUI(active, label) {
+  isListening = active;
+  document.getElementById('micBtn').classList.toggle('listening', active);
+  document.getElementById('micIcon').textContent = active ? '⏹' : '🎤';
+  document.getElementById('micLabel').textContent = label || (active ? '正在听…点击结束' : '点击开始报牌');
+}
+
+function toggleBrowserSpeech() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    setLog('提示', [], '当前浏览器不支持内置语音识别，请在“联网设置”填 API Key 切换云端 ASR，或直接用下方文字输入', true);
+    return;
+  }
+  if (isListening && recognition) {
+    recognition.stop();
+    setMicUI(false, '点击开始报牌');
+    return;
+  }
+  recognition = new SR();
+  recognition.lang = 'zh-CN';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  let lastFinal = '';
+
+  recognition.onstart = () => setMicUI(true, '正在听…直接说红桃A、方片3');
+  recognition.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const tr = e.results[i][0].transcript;
+      if (e.results[i].isFinal) {
+        if (tr !== lastFinal) {
+          lastFinal = tr;
+          processSpokenText(tr);
+        }
+      } else {
+        interim += tr;
+      }
+    }
+    if (interim) document.getElementById('logRaw').textContent = `正在识别：${interim}`;
+  };
+  recognition.onerror = (e) => {
+    setMicUI(false, '点击开始报牌');
+    setLog('语音状态', [], `识别中断(${e.error})，请检查麦克风权限和网络`, true);
+  };
+  recognition.onend = () => {
+    if (isListening) setMicUI(false, '点击开始报牌');
+  };
+  try {
+    recognition.start();
+  } catch (e) {
+    setMicUI(false, '点击开始报牌');
+  }
+}
+
+async function toggleCloudRecorder() {
+  if (isListening && mediaRecorder) {
+    mediaRecorder.stop();
+    setMicUI(false, '正在上传识别…');
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+      await uploadCloudAsr(blob);
+      setMicUI(false, '点击开始报牌');
+    };
+    mediaRecorder.start();
+    setMicUI(true, '录音中…说完点击结束');
+  } catch (e) {
+    setMicUI(false, '点击开始报牌');
+    setLog('麦克风错误', [], '无法开启麦克风，请授予录音权限', true);
+  }
+}
+
+async function uploadCloudAsr(blob) {
+  try {
+    const fd = new FormData();
+    fd.append('file', blob, 'speech.webm');
+    fd.append('model', cfg.asrModel || 'FunAudioLLM/SenseVoiceSmall');
+    const endpoint = cfg.baseUrl.replace(/\/+$/, '') + '/audio/transcriptions';
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${cfg.apiKey}` },
+      body: fd
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const text = (data.text || '').trim();
+    if (!text) {
+      setLog('云端 ASR', [], '未识别到文字，请再说一次', true);
+      return;
+    }
+    await processSpokenText(text);
+  } catch (e) {
+    setLog('云端 ASR 失败', [], `请检查接口地址和 API Key（${e.message}）`, true);
+  }
+}
+
+/* ====== 设置 & 手动选牌 ====== */
+function openSettings() {
+  document.getElementById('cfgVoiceMode').value = cfg.voiceMode;
+  document.getElementById('cfgBaseUrl').value = cfg.baseUrl;
+  document.getElementById('cfgApiKey').value = cfg.apiKey;
+  document.getElementById('cfgAsrModel').value = cfg.asrModel;
+  document.getElementById('cfgLlmModel').value = cfg.llmModel;
+  document.getElementById('settingsModal').classList.add('show');
+}
+function closeSettings() { document.getElementById('settingsModal').classList.remove('show'); }
+function saveSettings() {
+  cfg.voiceMode = document.getElementById('cfgVoiceMode').value;
+  cfg.baseUrl = document.getElementById('cfgBaseUrl').value.trim();
+  cfg.apiKey = document.getElementById('cfgApiKey').value.trim();
+  cfg.asrModel = document.getElementById('cfgAsrModel').value.trim();
+  cfg.llmModel = document.getElementById('cfgLlmModel').value.trim();
+  localStorage.setItem('tx_voice_cfg', JSON.stringify(cfg));
+  updateEngineBadge();
+  closeSettings();
+}
+
+function openPicker(group, idx) {
+  pickerTarget = { group, idx };
+  document.getElementById('pickerTitle').textContent = group === 'hero' ? `选择手牌 ${idx+1}` : `选择公共牌 ${idx+1}`;
+  renderPicker();
+  document.getElementById('pickerModal').classList.add('show');
+}
+function closePicker() { document.getElementById('pickerModal').classList.remove('show'); }
+function renderPicker() {
+  document.getElementById('suitGrid').innerHTML = SUITS.map(s =>
+    `<button class="suit-btn${pickerSuit===s.code?' active':''}" style="color:${s.red?'#ff6b6b':'#ecf5f0'}" onclick="pickerSuit='${s.code}';renderPicker()">${s.sym} ${s.name}</button>`
+  ).join('');
+  const used = allUsedKeys(pickerTarget);
+  const red = SUIT_MAP[pickerSuit].red;
+  document.getElementById('rankGrid').innerHTML = RANKS.map(r => {
+    const dis = used.has(r + pickerSuit) ? 'disabled' : '';
+    return `<button class="rank-btn${red?' red':''}" ${dis} onclick="pickCard('${r}')">${r}</button>`;
+  }).join('');
+}
+function pickCard(r) {
+  if (!pickerTarget) return;
+  const arr = pickerTarget.group === 'hero' ? hero : board;
+  historyStack.push({ type: 'set', group: pickerTarget.group, idx: pickerTarget.idx, prev: arr[pickerTarget.idx] });
+  arr[pickerTarget.idx] = { s: pickerSuit, r };
+  closePicker();
+  renderSlots();
+}
+
+/* ====== 德州牌力评估 & 蒙特卡洛胜率计算 ====== */
+const HAND_NAMES = ['高牌','一对','两对','三条','顺子','同花','葫芦','四条','同花顺'];
+function evaluate5to7(cards) {
+  const vals = cards.map(c => RANK_VAL[c.r]);
+  const suits = cards.map(c => c.s);
+  const cnt = {};
+  const suitCnt = { s: [], h: [], c: [], d: [] };
+  for (let i = 0; i < cards.length; i++) {
+    cnt[vals[i]] = (cnt[vals[i]] || 0) + 1;
+    suitCnt[suits[i]].push(vals[i]);
+  }
+  const uniq = [...new Set(vals)].sort((a, b) => b - a);
+  function straightHigh(arr) {
+    const s = [...new Set(arr)].sort((a, b) => b - a);
+    if (s.includes(14)) s.push(1);
+    let run = 1;
+    for (let i = 1; i < s.length; i++) {
+      if (s[i-1] - 1 === s[i]) {
+        run++;
+        if (run >= 5) return s[i-4];
+      } else run = 1;
+    }
+    return 0;
+  }
+  let flushSuit = null;
+  for (const k of ['s','h','c','d']) if (suitCnt[k].length >= 5) flushSuit = k;
+  if (flushSuit) {
+    const sf = straightHigh(suitCnt[flushSuit]);
+    if (sf) return [8, sf];
+  }
+  const groups = Object.entries(cnt).map(([v, c]) => [c, Number(v)]).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+  if (groups[0][0] === 4) {
+    const kicker = uniq.find(v => v !== groups[0][1]) || 0;
+    return [7, groups[0][1], kicker];
+  }
+  if (groups[0][0] === 3 && groups[1] && groups[1][0] >= 2) {
+    return [6, groups[0][1], groups[1][1]];
+  }
+  if (flushSuit) {
+    const top5 = suitCnt[flushSuit].sort((a, b) => b - a).slice(0, 5);
+    return [5, ...top5];
+  }
+  const st = straightHigh(vals);
+  if (st) return [4, st];
+  if (groups[0][0] === 3) {
+    const ks = uniq.filter(v => v !== groups[0][1]).slice(0, 2);
+    return [3, groups[0][1], ...ks];
+  }
+  if (groups[0][0] === 2 && groups[1] && groups[1][0] === 2) {
+    const kicker = uniq.find(v => v !== groups[0][1] && v !== groups[1][1]) || 0;
+    return [2, groups[0][1], groups[1][1], kicker];
+  }
+  if (groups[0][0] === 2) {
+    const ks = uniq.filter(v => v !== groups[0][1]).slice(0, 3);
+    return [1, groups[0][1], ...ks];
+  }
+  return [0, ...uniq.slice(0, 5)];
+}
+
+function cmpScore(a, b) {
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    const d = (a[i] || 0) - (b[i] || 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+function getDrawHint(cards) {
+  if (cards.length < 5) return '';
+  const sc = { s:0, h:0, c:0, d:0 };
+  cards.forEach(c => sc[c.s]++);
+  const hasFlushDraw = Object.values(sc).some(v => v === 4);
+  const uniq = [...new Set(cards.map(c => RANK_VAL[c.r]))].sort((a, b) => a - b);
+  if (uniq.includes(14)) uniq.unshift(1);
+  let hasStrDraw = false;
+  for (let i = 0; i <= uniq.length - 4; i++) {
+    if (uniq[i+3] - uniq[i] <= 4) { hasStrDraw = true; break; }
+  }
+  const hints = [];
+  if (hasFlushDraw) hints.push('同花听牌');
+  if (hasStrDraw) hints.push('顺子听牌');
+  return hints.join(' · ');
+}
+
+const FULL_DECK = [];
+for (const s of ['s','h','c','d']) for (const r of RANKS) FULL_DECK.push({ s, r });
+
+function recalcEquity() {
+  const hCards = hero.filter(Boolean);
+  const bCards = board.filter(Boolean);
+  if (hCards.length < 2) {
+    document.getElementById('winPct').textContent = '--';
+    document.getElementById('tiePct').textContent = '--';
+    document.getElementById('barWin').style.width = '0%';
+    document.getElementById('barTie').style.width = '0%';
+    document.getElementById('handRankText').textContent = '待报牌';
+    document.getElementById('drawHint').textContent = '请先说出两张手牌，例如“红桃A、方片3”';
+    return;
+  }
+
+  const allNow = [...hCards, ...bCards];
+  const curScore = evaluate5to7(allNow);
+  document.getElementById('handRankText').textContent = HAND_NAMES[curScore[0]];
+  const draw = bCards.length < 5 ? getDrawHint(allNow) : '';
+  document.getElementById('drawHint').textContent = draw ? `听牌提示：${draw}` : `当前成牌：${HAND_NAMES[curScore[0]]}`;
+
+  const used = new Set(allNow.map(cardKey));
+  const rem = FULL_DECK.filter(c => !used.has(cardKey(c)));
+  const needBoard = 5 - bCards.length;
+  const iters = bCards.length === 5 ? 800 : 1200;
+  let win = 0, tie = 0;
+
+  for (let t = 0; t < iters; t++) {
+    // 部分洗牌
+    const drawCount = needBoard + opponents * 2;
+    for (let i = 0; i < drawCount; i++) {
+      const j = i + Math.floor(Math.random() * (rem.length - i));
+      const tmp = rem[i]; rem[i] = rem[j]; rem[j] = tmp;
+    }
+    const simBoard = [...bCards, ...rem.slice(0, needBoard)];
+    const mySc = evaluate5to7([...hCards, ...simBoard]);
+    let best = 1; // 1 win, 0 tie, -1 lose
+    for (let p = 0; p < opponents; p++) {
+      const idx = needBoard + p * 2;
+      const oppSc = evaluate5to7([rem[idx], rem[idx+1], ...simBoard]);
+      const d = cmpScore(mySc, oppSc);
+      if (d < 0) { best = -1; break; }
+      if (d === 0) best = 0;
+    }
+    if (best === 1) win++;
+    else if (best === 0) tie++;
+  }
+
+  const wPct = ((win / iters) * 100).toFixed(1);
+  const tPct = ((tie / iters) * 100).toFixed(1);
+  document.getElementById('winPct').textContent = wPct + '%';
+  document.getElementById('tiePct').textContent = tPct + '%';
+  document.getElementById('barWin').style.width = wPct + '%';
+  document.getElementById('barTie').style.width = tPct + '%';
+}
+
+updateEngineBadge();
+renderSlots();
+</script>
+</body>
+</html>
